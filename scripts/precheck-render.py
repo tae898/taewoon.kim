@@ -38,9 +38,9 @@ devices = [(360, 800, 3), (390, 844, 3), (768, 1024, 2), (984, 1092, 2), (1280, 
 core_pages = ["/", "/blog/", "/contact/", "/privacy-policy/", "/projects/computer-vision/"]
 sitemap = urllib.request.urlopen(base + "/sitemap-0.xml").read().decode()
 listed = [urllib.parse.urlparse(u).path or "/" for u in re.findall(r"<loc>([^<]+)</loc>", sitemap)]
-posts = [p for p in listed if re.match(r"^/\d{4}/\d{2}/\d{2}/", p)]
 tags = [p for p in listed if p.startswith("/tags/") and p != "/tags/"][:2]
-pages = list(dict.fromkeys(core_pages + posts + tags))
+# every sitemap page is rendered in the light scheme (the first two tags stand for the rest); core_pages also in dark
+pages = list(dict.fromkeys(core_pages + [p for p in listed if not p.startswith("/tags/")] + tags))
 
 # Runs in the page. Loads every lazy image, then reports broken images, images without alt, and cropped illustrations.
 IMAGE_CHECK = """
@@ -108,8 +108,9 @@ with sync_playwright() as p:
                 page.on("console", lambda m, e=errors: e.append(m.text) if m.type == "error" and not m.text.startswith("Permissions policy violation") else None)
                 page.on("pageerror", lambda x, e=errors: e.append(str(x)))
                 page.goto(base + path, wait_until="networkidle")
-                scroll_width = page.evaluate("document.documentElement.scrollWidth")
                 images = page.evaluate(IMAGE_CHECK) if scheme == "light" else {"broken": [], "noAlt": [], "cropped": [], "h1": 1}
+                # after IMAGE_CHECK has loaded the lazy images, so an overflow caused by a late image is measured
+                scroll_width = page.evaluate("document.documentElement.scrollWidth")
                 loads += 1
                 problems = []
                 if scroll_width != width:

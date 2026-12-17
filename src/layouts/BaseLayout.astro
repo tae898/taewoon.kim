@@ -58,8 +58,9 @@ const themeScript = `(function() {
     <script is:inline set:html={themeScript}></script>
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <Header />
-    <main class="page shell">
+    <main id="main" class="page shell" tabindex="-1">
       <slot />
     </main>
     <Footer />

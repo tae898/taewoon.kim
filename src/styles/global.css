@@ -169,6 +169,23 @@ blockquote {
   margin: 0 auto;
 }
 
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  background: var(--bg, #fff);
+  color: var(--text, #000);
+  border: 2px solid currentColor;
+  border-radius: 0.4rem;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
 .site-header {
   position: sticky;
   top: 0;

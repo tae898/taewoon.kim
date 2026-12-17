@@ -30,7 +30,7 @@ learn essential human skills such as memory management, reasoning, and explorati
 The biggest difference between my agent and the agents such as
 [GPTs](https://en.wikipedia.org/wiki/Generative_pre-trained_transformer) is that what my
 agent remembers is explicitly stored in its memory system as knowledge graphs, whlie the
-[LLMs](../projects/llm) such as GPT remember things in their weights. These weights are
+[LLMs](https://en.wikipedia.org/wiki/Large_language_model) such as GPT remember things in their weights. These weights are
 floating values, and although there have been many works to understand what these values
 actually mean, it's still not interpretable. Plus, the knowledge graphs of my agent are
 designed to mimic the human-memory systems, so it's extra explainable.
