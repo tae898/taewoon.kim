@@ -15,7 +15,8 @@
  * `uvx --from playwright==1.55.0 playwright install chromium`.
  * ------------------------------------------------------------------------- */
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
 
 const PORT = 4399;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -38,6 +39,11 @@ run("type check", "npm", ["run", "typecheck"]);
 run("build", "npm", ["run", "build"]);
 
 console.log("\n== server");
+// An older preview on this port would answer the probe below and the checks would run against its stale build.
+if (await fetch(BASE).then(() => true).catch(() => false)) {
+  console.error(`precheck: something already answers on ${BASE}; stop it first`);
+  process.exit(1);
+}
 const server = spawn("node_modules/.bin/astro", ["preview", "--host", "127.0.0.1", "--port", String(PORT)], {
   stdio: "ignore",
   detached: true,
@@ -52,9 +58,13 @@ process.on("exit", stop);
 process.on("SIGINT", () => process.exit(130));
 
 let up = false;
-for (let i = 0; i < 60 && !up; i++) {
+let exited = false;
+server.on("exit", () => {
+  exited = true;
+});
+for (let i = 0; i < 60 && !up && !exited; i++) {
   await new Promise((resolve) => setTimeout(resolve, 500));
-  up = await fetch(BASE).then((r) => r.ok).catch(() => false);
+  up = !exited && (await fetch(BASE).then((r) => r.ok).catch(() => false));
 }
 if (!up) {
   console.error("precheck: the server did not start");
@@ -71,6 +81,35 @@ for (const path of paths) {
   if (res.status !== 200) fail(`${path} answered ${res.status}, want 200`);
 }
 console.log(`  ${paths.length} sitemap URLs checked`);
+
+console.log("\n== internal links");
+// Every internal href and src in every built page must resolve to a file in dist.
+const htmlFiles = [];
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full);
+    else if (name.endsWith(".html")) htmlFiles.push(full);
+  }
+};
+walk("dist");
+const resolves = (urlPath) => {
+  const rel = decodeURIComponent(urlPath).replace(/^\//, "");
+  return [rel, join(rel, "index.html"), `${rel}.html`].some((c) => existsSync(join("dist", c)) && (statSync(join("dist", c)).isFile()));
+};
+let linkCount = 0;
+for (const file of htmlFiles) {
+  const pagePath = "/" + file.slice("dist/".length).replace(/index\.html$/, "");
+  const html = readFileSync(file, "utf8");
+  for (const m of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
+    const raw = m[1];
+    if (!raw || raw.startsWith("#") || raw.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(raw)) continue;
+    const target = posix.normalize(posix.join(raw.startsWith("/") ? "/" : dirname(pagePath + "x"), raw.split(/[?#]/)[0] || "."));
+    linkCount++;
+    if (!resolves(target)) fail(`${pagePath} links to ${raw}, which is not in dist`);
+  }
+}
+console.log(`  ${linkCount} internal links in ${htmlFiles.length} pages checked`);
 
 console.log("\n== devices, light and dark");
 const render = spawnSync(
