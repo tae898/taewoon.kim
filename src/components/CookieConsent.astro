@@ -30,7 +30,12 @@ const gaId = site.gtag;
       }
 
       function loadAnalytics() {
+        window['ga-disable-' + gaId] = false;
         if (analyticsLoaded) {
+          // Loaded earlier in this page and switched off by a decline: switch it on again.
+          if (typeof window.gtag === 'function') {
+            window.gtag('consent', 'update', { analytics_storage: 'granted' });
+          }
           return;
         }
 
@@ -46,6 +51,44 @@ const gaId = site.gtag;
         document.head.appendChild(script);
       }
 
+      // Stop analytics in the current page and remove what it stored. The ga-disable flag also
+      // stops a config call that is still queued while the gtag script loads.
+      function stopAnalytics() {
+        window['ga-disable-' + gaId] = true;
+        if (typeof window.gtag === 'function') {
+          window.gtag('consent', 'update', { analytics_storage: 'denied' });
+        }
+        deleteGoogleCookies();
+      }
+
+      // GA sets _ga and _ga_<id> on the registrable domain (taewoon.kim), so expire the cookie for
+      // the host and every parent domain that has a dot.
+      function deleteGoogleCookies() {
+        const labels = window.location.hostname.split('.');
+        const domains = [null];
+        for (let i = 0; i < labels.length - 1; i++) {
+          domains.push(labels.slice(i).join('.'), '.' + labels.slice(i).join('.'));
+        }
+        for (const entry of document.cookie.split(';')) {
+          const name = entry.split('=')[0].trim();
+          if (!/^(_ga(_.*)?|_gid|_gat.*)$/.test(name)) {
+            continue;
+          }
+          for (const domain of domains) {
+            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/` + (domain ? `; domain=${domain}` : '');
+          }
+        }
+      }
+
+      function applyConsent() {
+        if (getConsent() === ACCEPTED) {
+          loadAnalytics();
+        } else {
+          stopAnalytics();
+        }
+        updateBanner();
+      }
+
       function updateBanner() {
         if (!banner) {
           return;
@@ -56,17 +99,17 @@ const gaId = site.gtag;
 
       function setConsent(value) {
         window.localStorage.setItem(consentKey, value);
-        if (value === ACCEPTED) {
-          loadAnalytics();
+        applyConsent();
+      }
+
+      // Other tabs of this site: the storage event fires there when the consent changes here.
+      window.addEventListener('storage', (event) => {
+        if (event.key === consentKey || event.key === null) {
+          applyConsent();
         }
-        updateBanner();
-      }
+      });
 
-      if (getConsent() === ACCEPTED) {
-        loadAnalytics();
-      }
-
-      updateBanner();
+      applyConsent();
 
       document.querySelector('[data-cookie-accept]')?.addEventListener('click', () => setConsent(ACCEPTED));
       document.querySelector('[data-cookie-decline]')?.addEventListener('click', () => setConsent(DECLINED));
