@@ -9,6 +9,10 @@ npm ci
 npm run dev
 ```
 
+## Blog images
+
+Set `cover-img` to the full image. If it has a 2:1 aspect ratio, the home page card can reuse it. For other ratios, set `thumbnail-img` to a separate 2:1 image that keeps the whole subject in view.
+
 ## Checks
 
 ```bash
