@@ -21,7 +21,9 @@ npm run precheck
 
 Runs the Astro type check (`npm run typecheck`), the production build, every URL in the sitemap, and the built site on six devices (360, 390, 768, 984, 1280 and 1920 px wide): no horizontal overflow, no console error, exactly one h1, no broken image, an alt on every image, and no cover or illustration cut off by the box it is shown in. It takes a few minutes and needs `uv` and a Chromium (`uvx --from playwright==1.55.0 playwright install chromium`, or set `PLAYWRIGHT_CHROME`).
 
-The same check runs on every pull request that touches the site (`.github/workflows/precheck.yml`), so a red check blocks the merge. The deploy workflow runs only after a push to `main`.
+The full browser run checks all non-tag sitemap pages and two tag redirects in light mode, plus the home, blog, contact, privacy, and computer vision pages in dark mode. It runs locally and on manual dispatch. The weekly workflow (`precheck-weekly.yml`) calls `precheck.yml` for the full run.
+
+Every site pull request checks types, builds the site, requests every sitemap URL, and checks internal links across all built pages. When the PR merge differs from its base by just one existing blog post, the light checks cover that post, home, the blog index, and the post's filtered tag views. All six devices and the five dark checks still run. Additions, deletions, shared changes, and uncertain diffs trigger the full browser run. The deploy workflow runs only after a push to `main`.
 
 ## Build
 

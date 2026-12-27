@@ -1,0 +1,13 @@
+name: Weekly precheck
+
+# GitHub can disable scheduled workflows on inactive public repositories.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  full:
+    uses: ./.github/workflows/precheck.yml

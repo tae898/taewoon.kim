@@ -1,8 +1,6 @@
 name: precheck
 
-# The checks of `npm run precheck` (scripts/precheck.mjs): the Astro type check, the production build, every sitemap URL, and
-# the built site on six devices. The deploy workflow only runs after a push to main, so without this a broken page or a
-# cropped cover is found after it is live.
+# Keep whole-site checks on every run. Only single-post PRs narrow the light browser checks.
 on:
   pull_request:
     paths:
@@ -17,10 +15,12 @@ on:
       - "CLAUDE.md"
       - "README.md"
       - ".github/workflows/precheck.yml"
+      - ".github/workflows/precheck-weekly.yml"
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
-  group: precheck-${{ github.ref }}
+  group: precheck-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-node@v6
         with:
@@ -58,4 +60,9 @@ jobs:
       - name: Install Chromium
         run: uvx --from "playwright==${PLAYWRIGHT_VERSION}" playwright install --with-deps chromium
 
-      - run: npm run precheck
+      - run: node --test scripts/precheck-scope.test.mjs
+
+      - run: npm run precheck -- --pr
+        env:
+          PRECHECK_BASE: ${{ github.event.pull_request.base.sha }}
+          PRECHECK_HEAD: ${{ github.event.pull_request.head.sha }}

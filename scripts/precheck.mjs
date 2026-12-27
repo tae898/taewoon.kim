@@ -17,6 +17,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
+import { prPages } from "./precheck-scope.mjs";
 
 const PORT = 4399;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -112,9 +113,11 @@ for (const file of htmlFiles) {
 console.log(`  ${linkCount} internal links in ${htmlFiles.length} pages checked`);
 
 console.log("\n== devices, light and dark");
+const selected = process.argv[2] === "--pr" ? prPages(paths) : null;
+console.log(selected ? `  single post: ${selected.join(", ")}` : "  full browser run");
 const render = spawnSync(
   "uv",
-  ["run", "--no-project", "--with", "playwright==1.55.0", "python", "scripts/precheck-render.py", BASE],
+  ["run", "--no-project", "--with", "playwright==1.55.0", "python", "scripts/precheck-render.py", BASE, ...selected ?? []],
   { stdio: "inherit", timeout: 900000 },
 );
 if (render.status !== 0) fail("the rendered check failed");
