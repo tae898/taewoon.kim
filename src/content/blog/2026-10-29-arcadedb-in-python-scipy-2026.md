@@ -8,7 +8,8 @@ author: Taewoon Kim
 ---
 
 My paper, *ArcadeDB in Python: An In-Process Multi-Model Database*, was accepted at SciPy
-2026 and is now in the [SciPy Proceedings](https://proceedings.scipy.org/articles/fwvt2525).
+2026 and is now in the SciPy Proceedings. You can read it on
+[arXiv](https://arxiv.org/abs/2611.07971).
 The [research page](https://humem.ai/research/arcadedb-python) on
 humem.ai has the method and the benchmark tables.
 
