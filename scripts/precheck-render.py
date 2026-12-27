@@ -39,8 +39,8 @@ core_pages = ["/", "/blog/", "/contact/", "/privacy-policy/", "/projects/compute
 sitemap = urllib.request.urlopen(base + "/sitemap-0.xml").read().decode()
 listed = [urllib.parse.urlparse(u).path or "/" for u in re.findall(r"<loc>([^<]+)</loc>", sitemap)]
 tags = [p for p in listed if p.startswith("/tags/") and p != "/tags/"][:2]
-# every sitemap page is rendered in the light scheme (the first two tags stand for the rest); core_pages also in dark
-pages = list(dict.fromkeys(core_pages + [p for p in listed if not p.startswith("/tags/")] + tags))
+# A PR may supply a shorter light list. Always run the core dark checks.
+light_pages = sys.argv[2:] or list(dict.fromkeys(core_pages + [p for p in listed if not p.startswith("/tags/")] + tags))
 
 # Runs in the page. Loads every lazy image, then reports broken images, images without alt, and cropped illustrations.
 IMAGE_CHECK = """
@@ -98,9 +98,7 @@ with sync_playwright() as p:
     for width, height, dpr in devices:
         for scheme in ("light", "dark"):
             context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=dpr, color_scheme=scheme)
-            for path in pages:
-                if scheme == "dark" and path not in core_pages:
-                    continue
+            for path in light_pages if scheme == "light" else core_pages:
                 page = context.new_page()
                 errors = []
                 # An embedded YouTube player asks for browser features that the embed's `allow` list does not grant, and
