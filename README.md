@@ -25,6 +25,12 @@ The full browser run checks all non-tag sitemap pages and two tag redirects in l
 
 Every site pull request checks types, builds the site, requests every sitemap URL, and checks internal links across all built pages. When the PR merge differs from its base by just one existing blog post, the light checks cover that post, home, the blog index, and the post's filtered tag views. All six devices and the five dark checks still run. Additions, deletions, shared changes, and uncertain diffs trigger the full browser run. The deploy workflow runs only after a push to `main`.
 
+If you change how CI selects pages for a pull request or when it falls back to the full site, run these tests separately. They need no browser, and `npm run precheck` skips them.
+
+```bash
+node --test scripts/precheck-scope.test.mjs
+```
+
 ## Build
 
 ```bash
